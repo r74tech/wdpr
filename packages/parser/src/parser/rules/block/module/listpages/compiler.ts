@@ -23,6 +23,7 @@
 import type { CompiledTemplate, VariableContext } from "./types";
 import { createVariableGetter } from "./template/getters";
 import { scanTemplateVariables } from "./template/syntax";
+import { isOdateGetter, stripOdateMarkers } from "./template/odate";
 
 /**
  * Compile a ListPages template string into an executable function.
@@ -42,7 +43,7 @@ export function compileTemplate(template: string): CompiledTemplate {
   for (const match of scanTemplateVariables(template)) {
     // Add static part before this match
     if (match.index > lastIndex) {
-      parts.push(template.slice(lastIndex, match.index));
+      parts.push(stripOdateMarkers(template.slice(lastIndex, match.index)));
     }
 
     // Convert variable to getter function
@@ -52,14 +53,15 @@ export function compileTemplate(template: string): CompiledTemplate {
       match.parenParam,
       match.format,
     );
-    parts.push(getter);
+    // Only date getters may emit placeholder markers; strip them from page-supplied values.
+    parts.push(isOdateGetter(getter) ? getter : (ctx) => stripOdateMarkers(getter(ctx)));
 
     lastIndex = match.index + match.raw.length;
   }
 
   // Add remaining static part
   if (lastIndex < template.length) {
-    parts.push(template.slice(lastIndex));
+    parts.push(stripOdateMarkers(template.slice(lastIndex)));
   }
 
   // Return compiled function

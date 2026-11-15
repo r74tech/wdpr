@@ -29,6 +29,7 @@ import { collectStyles, mergeCollectedStyles } from "./styles";
 import { createListPagesPager } from "../listpages/resolution/pager";
 import type { ListPagesPaginationState } from "./data-maps";
 import { suppressModuleRatings } from "../rate/resolve";
+import { resolveOdatePlaceholders } from "../listpages/resolution/odate";
 
 export type AsyncModuleParseFunction = (source: string) => Promise<ModuleParseResult>;
 
@@ -74,7 +75,9 @@ export async function resolveModulesWithAsyncParse(
   const registry = new ModuleDocumentRegistry();
   registry.register(ast);
   const parse = async (source: string): Promise<SyntaxTree> =>
-    registry.register(suppressModuleRatings(await options.parse(source)));
+    registry.register(
+      resolveOdatePlaceholders(suppressModuleRatings(await options.parse(source)), source),
+    );
 
   const [listPagesData, listUsersData, tagCloudData] = await Promise.all([
     buildListPagesDataMap(

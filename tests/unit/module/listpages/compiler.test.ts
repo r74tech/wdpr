@@ -1,7 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { compileTemplate } from "../../../../packages/parser/src/parser/rules/block/module/listpages/compiler";
 import { parse } from "@wdprlib/parser";
-import { renderToHtml } from "@wdprlib/render";
 import { extractReadableText } from "@wdprlib/ast";
 import type {
   VariableContext,
@@ -127,27 +126,20 @@ describe("compileTemplate", () => {
   });
 
   describe("date variables with format", () => {
-    it("should emit unformatted date variables as Wikidot odate wikitext", () => {
+    it("should emit placeholders for unformatted date variables", () => {
       const fn = compileTemplate("%%created_at%%|%%updated_at%%|%%commented_at%%");
       const ctx = createContext({
         createdAt: new Date("2024-06-15T10:30:00.999Z"),
         updatedAt: new Date("2024-06-16T00:00:00Z"),
         commentedAt: new Date("2024-06-17T00:00:00Z"),
       });
-      expect(fn(ctx)).toBe(
-        '[[date 1718447400 format="%e %b %Y, %H:%M|agohover"]]|' +
-          '[[date 1718496000 format="%e %b %Y, %H:%M|agohover"]]|' +
-          '[[date 1718582400 format="%e %b %Y, %H:%M|agohover"]]',
-      );
+      expect(fn(ctx)).toBe("\uE0D01718447400\uE0D1|\uE0D01718496000\uE0D1|\uE0D01718582400\uE0D1");
     });
 
-    it("should render unformatted date variables as the odate span Wikidot emits", () => {
-      // Expected markup taken from Wikidot's own ListPages output for %%created_at%%.
-      const fn = compileTemplate("%%created_at%%");
-      const ctx = createContext({ createdAt: new Date(1217018961 * 1000) });
-      expect(renderToHtml(parse(fn(ctx)).ast)).toBe(
-        '<p><span class="odate time_1217018961 format_%25e%20%25b%20%25Y%2C%20%25H%3A%25M%7Cagohover">25 Jul 2008 20:49</span></p>',
-      );
+    it("should strip placeholder markers from the template and page values", () => {
+      const fn = compileTemplate("\uE0D0%%title%%\uE0D1");
+      const ctx = createContext({ title: "\uE0D0123\uE0D1" });
+      expect(fn(ctx)).toBe("123");
     });
 
     it("should leave unformatted dates empty when the Date is invalid or absent", () => {

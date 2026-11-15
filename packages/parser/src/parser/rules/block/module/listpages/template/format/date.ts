@@ -1,4 +1,24 @@
 /**
+ * Format string Wikidot attaches to an unformatted date variable such as
+ * `%%created_at%%`. The browser rewrites the span text with it in the
+ * reader's timezone and shows the elapsed time on hover.
+ */
+const DEFAULT_ODATE_FORMAT = "%e %b %Y, %H:%M|agohover";
+
+/**
+ * Format a Date as `[[date]]` wikitext, which renders the same
+ * `<span class="odate time_<unix> format_...">` that Wikidot emits for an
+ * unformatted date variable.
+ *
+ * Returns an empty string for an invalid Date, since it has no timestamp.
+ */
+export function formatDateOdate(date: Date): string {
+  const time = date.getTime();
+  if (!Number.isFinite(time)) return "";
+  return `[[date ${Math.floor(time / 1000)} format="${DEFAULT_ODATE_FORMAT}"]]`;
+}
+
+/**
  * Format a Date object using an optional strftime-like format string.
  *
  * When no format is provided, returns the ISO 8601 string representation.

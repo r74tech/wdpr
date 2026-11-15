@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { compileTemplate } from "../../../../packages/parser/src/parser/rules/block/module/listpages/compiler";
 import { parse } from "@wdprlib/parser";
+import { renderToHtml } from "@wdprlib/render";
 import { extractReadableText } from "@wdprlib/ast";
 import type {
   VariableContext,
@@ -126,12 +127,33 @@ describe("compileTemplate", () => {
   });
 
   describe("date variables with format", () => {
-    it("should format %%created_at%% with default ISO", () => {
-      const fn = compileTemplate("%%created_at%%");
+    it("should emit unformatted date variables as Wikidot odate wikitext", () => {
+      const fn = compileTemplate("%%created_at%%|%%updated_at%%|%%commented_at%%");
       const ctx = createContext({
-        createdAt: new Date("2024-06-15T10:30:00Z"),
+        createdAt: new Date("2024-06-15T10:30:00.999Z"),
+        updatedAt: new Date("2024-06-16T00:00:00Z"),
+        commentedAt: new Date("2024-06-17T00:00:00Z"),
       });
-      expect(fn(ctx)).toBe("2024-06-15T10:30:00.000Z");
+      expect(fn(ctx)).toBe(
+        '[[date 1718447400 format="%e %b %Y, %H:%M|agohover"]]|' +
+          '[[date 1718496000 format="%e %b %Y, %H:%M|agohover"]]|' +
+          '[[date 1718582400 format="%e %b %Y, %H:%M|agohover"]]',
+      );
+    });
+
+    it("should render unformatted date variables as the odate span Wikidot emits", () => {
+      // Expected markup taken from Wikidot's own ListPages output for %%created_at%%.
+      const fn = compileTemplate("%%created_at%%");
+      const ctx = createContext({ createdAt: new Date(1217018961 * 1000) });
+      expect(renderToHtml(parse(fn(ctx)).ast)).toBe(
+        '<p><span class="odate time_1217018961 format_%25e%20%25b%20%25Y%2C%20%25H%3A%25M%7Cagohover">25 Jul 2008 20:49</span></p>',
+      );
+    });
+
+    it("should leave unformatted dates empty when the Date is invalid or absent", () => {
+      const fn = compileTemplate("[%%created_at%%][%%commented_at%%]");
+      const ctx = createContext({ createdAt: new Date(Number.NaN), commentedAt: undefined });
+      expect(fn(ctx)).toBe("[][]");
     });
 
     it("should format %%created_at|%Y-%m-%d%%", () => {

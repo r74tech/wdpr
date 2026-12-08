@@ -23,16 +23,18 @@ export function escapeRegex(str: string): string {
  * Swap bracket characters to their matching counterparts.
  */
 export function matchingBrackets(str: string): string {
-  return str.replace(/[()<>[\]{}]/g, (char) => MATCHING_BRACKETS[char] ?? char);
+  return str.replace(/[()<>[\]{}]/g, (char) => MATCHING_BRACKETS.get(char) ?? char);
 }
 
-const MATCHING_BRACKETS: Record<string, string> = {
-  "(": ")",
-  ")": "(",
-  "<": ">",
-  ">": "<",
-  "[": "]",
-  "]": "[",
-  "{": "}",
-  "}": "{",
-};
+const MATCHING_BRACKETS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    "(": ")",
+    ")": "(",
+    "<": ">",
+    ">": "<",
+    "[": "]",
+    "]": "[",
+    "{": "}",
+    "}": "{",
+  }),
+);

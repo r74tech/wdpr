@@ -15,7 +15,7 @@ export function parseFootnoteBlockAttributes(
   ctx: ParseContext,
   startPos: number,
 ): FootnoteBlockAttributesResult {
-  const attrs: Record<string, string> = {};
+  const attrs: Record<string, string> = Object.create(null);
   let pos = startPos;
   let consumed = 0;
 

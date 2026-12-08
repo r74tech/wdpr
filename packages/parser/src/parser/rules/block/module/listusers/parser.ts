@@ -30,7 +30,9 @@ export const listUsersModuleRule: ModuleRule = {
   hasBody: true,
 
   parse(_ctx, _pos, args, body): Module | Element {
-    const { users, ...rest } = args;
+    const users = args.users;
+    const rest: Record<string, string> = Object.assign(Object.create(null), args);
+    delete rest.users;
     const usersValue = users ?? ".";
 
     if (usersValue !== ".") {

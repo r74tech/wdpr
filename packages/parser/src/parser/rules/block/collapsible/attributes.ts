@@ -9,7 +9,7 @@ export function parseMultilineAttributes(
   ctx: ParseContext,
   startPos: number,
 ): { attrs: CollapsibleAttributes; consumed: number } {
-  const attrs: CollapsibleAttributes = {};
+  const attrs: CollapsibleAttributes = Object.create(null);
   let pos = startPos;
   let consumed = 0;
 

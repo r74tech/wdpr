@@ -95,7 +95,7 @@ export const tableBlockRule: BlockRule = {
     }
 
     const tableData: TableData = {
-      attributes: { ...attrResult.attrs, _source: "block" },
+      attributes: Object.assign(Object.create(null), attrResult.attrs, { _source: "block" }),
       rows: bodyResult.rows,
     };
 

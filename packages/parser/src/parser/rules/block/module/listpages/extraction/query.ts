@@ -38,7 +38,7 @@ export function buildQuery(module: ListPagesModuleData): ListPagesQuery {
 function extractDataFormFields(
   attributes: Record<string, string>,
 ): Record<string, string> | undefined {
-  const fields: Record<string, string> = {};
+  const fields: Record<string, string> = Object.create(null);
   let hasFields = false;
 
   for (const [key, value] of Object.entries(attributes)) {

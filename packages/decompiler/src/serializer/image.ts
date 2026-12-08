@@ -11,7 +11,7 @@ import { formatDirectiveAttributes, isSafeBareToken } from "./directive-safety";
 export function serializeImage(ctx: SerializeContext, data: ImageData): void {
   const source = formatImageSource(data.source);
   if (!isSafeBareToken(source)) return;
-  const attributes: Record<string, string> = {};
+  const attributes: Record<string, string> = Object.create(null);
 
   // Alignment → Wikidot prefix (<, >, =, f<, f>, f=)
   let alignPrefix = "";

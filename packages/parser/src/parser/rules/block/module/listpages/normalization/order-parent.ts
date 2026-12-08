@@ -3,22 +3,24 @@ import type { NormalizedOrder, NormalizedParent, OrderDirection, OrderField } fr
 /**
  * Mapping from Wikidot's order field names to normalized OrderField values.
  */
-const ORDER_FIELD_MAP: Record<string, Exclude<OrderField, "metadata">> = {
-  datecreated: "created_at",
-  dateedited: "updated_at",
-  title: "title",
-  fullname: "fullname",
-  rating: "rating",
-  votes: "votes",
-  revisions: "revisions",
-  comments: "comments",
-  commented_at: "commented_at",
-  pagelength: "size",
-  size: "size",
-  random: "random",
-  created_at: "created_at",
-  updated_at: "updated_at",
-};
+const ORDER_FIELD_MAP = new Map<string, Exclude<OrderField, "metadata">>(
+  Object.entries({
+    datecreated: "created_at",
+    dateedited: "updated_at",
+    title: "title",
+    fullname: "fullname",
+    rating: "rating",
+    votes: "votes",
+    revisions: "revisions",
+    comments: "comments",
+    commented_at: "commented_at",
+    pagelength: "size",
+    size: "size",
+    random: "random",
+    created_at: "created_at",
+    updated_at: "updated_at",
+  }),
+);
 
 /**
  * Parse order string into structured format.
@@ -37,7 +39,7 @@ export function parseOrder(value: string): NormalizedOrder {
 
   const spaceParts = trimmed.split(/\s+/);
   if (spaceParts.length >= 2 && spaceParts[0] && spaceParts[1]) {
-    const field = ORDER_FIELD_MAP[spaceParts[0]];
+    const field = ORDER_FIELD_MAP.get(spaceParts[0]);
     const direction = spaceParts[1] === "asc" ? "asc" : "desc";
     if (field) {
       return { field, direction };
@@ -55,12 +57,12 @@ export function parseOrder(value: string): NormalizedOrder {
     fieldPart = trimmed.slice(0, -3);
   }
 
-  const field = ORDER_FIELD_MAP[fieldPart];
+  const field = ORDER_FIELD_MAP.get(fieldPart);
   if (field) {
     return { field, direction };
   }
 
-  const singleField = ORDER_FIELD_MAP[trimmed];
+  const singleField = ORDER_FIELD_MAP.get(trimmed);
   if (singleField) {
     return { field: singleField, direction: "desc" };
   }

@@ -41,9 +41,8 @@ export function isSafeAttributeLower(lower: string): boolean {
  * @returns A new map containing only the safe attributes and their (possibly sanitized) values.
  */
 export function sanitizeAttributes(attributes: Record<string, string>): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const key in attributes) {
-    const value = attributes[key]!;
+  const result: Record<string, string> = Object.create(null);
+  for (const [key, value] of Object.entries(attributes)) {
     const lower = key.toLowerCase();
     if (!isSafeAttributeLower(lower)) continue;
     // Check URL attributes for dangerous schemes

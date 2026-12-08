@@ -1,7 +1,7 @@
 import type { VariableMap } from "@wdprlib/ast";
 
 export function parseVariables(tokens: string[]): VariableMap {
-  const vars: VariableMap = {};
+  const vars: VariableMap = Object.create(null);
   let current = "";
 
   for (const token of tokens) {

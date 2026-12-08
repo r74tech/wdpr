@@ -7,7 +7,7 @@ export interface ParsedTableCellAttributes {
 }
 
 export function parseTableCellAttributes(attrs: Record<string, string>): ParsedTableCellAttributes {
-  const cellAttrs = { ...attrs };
+  const cellAttrs: Record<string, string> = Object.assign(Object.create(null), attrs);
   const colspan = cellAttrs.colspan ? parseInt(cellAttrs.colspan, 10) : 1;
   const align = parseCellAlignment(cellAttrs.style);
 

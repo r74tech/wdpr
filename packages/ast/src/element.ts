@@ -27,6 +27,11 @@ import type { RateModuleData, CustomRateModuleData } from "./rating";
  * Key-value map of HTML attributes.
  * Populated from the Wikidot `_ class="foo" style="color:red"` attribute syntax.
  *
+ * Maps built from user-written attribute names may have a null prototype,
+ * so that names like `constructor` or `__proto__` are ordinary keys. Use
+ * `Object.hasOwn` rather than `attributes.hasOwnProperty`, and compare them
+ * without checking prototypes.
+ *
  * @group Primitives
  */
 export type AttributeMap = Record<string, string>;
@@ -34,6 +39,7 @@ export type AttributeMap = Record<string, string>;
 /**
  * Key-value map of include variables.
  * Populated from `[[include page | key=value]]` pairs.
+ * Has a null prototype when built by the parser; see {@link AttributeMap}.
  *
  * @group Primitives
  */

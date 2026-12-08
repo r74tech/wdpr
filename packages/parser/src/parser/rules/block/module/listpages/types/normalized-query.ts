@@ -121,6 +121,7 @@ export interface NormalizedListPagesQuery {
   name?: string;
   fullname?: string;
   range?: "." | "before" | "after" | "others";
+  /** Data-form field filters (`_field="value"`). Has a null prototype. */
   dataFormFields?: Record<string, string>;
   order?: NormalizedOrder;
   offset?: number;

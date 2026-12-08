@@ -46,5 +46,5 @@ export function createVariableGetter(
   const linkedTagsGetter = createTagsLinkedGetter(name, format);
   if (linkedTagsGetter) return linkedTagsGetter;
 
-  return SIMPLE_GETTERS[name] ?? (() => "");
+  return SIMPLE_GETTERS.get(name) ?? (() => "");
 }

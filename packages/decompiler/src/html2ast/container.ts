@@ -141,7 +141,7 @@ export function recognizeDiv(node: DomElement, rec: ChildrenRecognizer): Element
  * @returns Filtered attribute map
  */
 export function extractAttributes(node: DomElement, exclude: string[]): AttributeMap {
-  const attrs: AttributeMap = {};
+  const attrs: AttributeMap = Object.create(null);
   const excludeSet = new Set(exclude);
   for (const [key, value] of Object.entries(node.attribs)) {
     if (excludeSet.has(key)) continue;

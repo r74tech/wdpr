@@ -148,20 +148,16 @@ describe("compileTemplate", () => {
       expect(fn(ctx)).toBe("[][]");
     });
 
-    it("should format %%created_at|%Y-%m-%d%%", () => {
-      const fn = compileTemplate("%%created_at|%Y-%m-%d%%");
+    it("should carry an explicit format in the placeholder as UTF-8 hex", () => {
+      const fn = compileTemplate("%%created_at|%Y-%m-%d%%|%%updated_at|%%");
       const ctx = createContext({
         createdAt: new Date("2024-06-15T10:30:00Z"),
-      });
-      expect(fn(ctx)).toBe("2024-06-15");
-    });
-
-    it("should format %%updated_at|%B %d, %Y%%", () => {
-      const fn = compileTemplate("%%updated_at|%B %d, %Y%%");
-      const ctx = createContext({
         updatedAt: new Date("2024-06-15T10:30:00Z"),
       });
-      expect(fn(ctx)).toBe("June 15, 2024");
+      // "%Y-%m-%d" is 25 59 2d 25 6d 2d 25 64; an empty format keeps the separator.
+      expect(fn(ctx)).toBe(
+        "\uE0D01718447400\uE0D225592d256d2d2564\uE0D1|\uE0D01718447400\uE0D2\uE0D1",
+      );
     });
   });
 

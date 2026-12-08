@@ -13,7 +13,7 @@ import { renderToHtml, renderWikitext } from "@wdprlib/render";
 const CREATED_SPAN =
   '<span class="odate time_1217018961 format_%25e%20%25b%20%25Y%2C%20%25H%3A%25M%7Cagohover">25 Jul 2008 20:49</span>';
 const LABEL = "25 Jul 2008 20:49";
-const MARKERS = /[\uE0D0\uE0D1]/;
+const MARKERS = /[\uE0D0-\uE0D2]/;
 
 function pageData(overrides: Partial<PageData> = {}): PageData {
   return {
@@ -100,6 +100,42 @@ describe.each([
     expect(html).toContain(`<span title="${LABEL}">X</span>`);
     expect(html).toContain(">go</a>");
     expect(html).not.toContain("odate");
+    expect(html).not.toMatch(MARKERS);
+  });
+
+  it("keeps an explicit format verbatim in the odate span, as Wikidot does", async () => {
+    const html = await render(
+      listPages(
+        "%%created_at|%Y.%m.%e%% %%created_at|%Y|agohover%% %%updated_at|%B %d, %Y%% %%created_at|%% @@%%created_at|%Y%%@@ %%created_at|**]]%%",
+      ),
+      pageData(),
+    );
+    expect(html).toContain(
+      `<span class="odate time_1217018961 format_%25Y.%25m.%25e">${LABEL}</span>`,
+    );
+    expect(html).toContain(
+      `<span class="odate time_1217018961 format_%25Y%7Cagohover">${LABEL}</span>`,
+    );
+    expect(html).toContain(
+      '<span class="odate time_1743596247 format_%25B%20%25d%2C%20%25Y">02 Apr 2025 12:17</span>',
+    );
+    expect(html).toContain(`<span class="odate time_1217018961">${LABEL}</span>`);
+    expect(html).toContain(
+      `<span style="white-space: pre-wrap;"><span class="odate time_1217018961 format_%25Y">${LABEL}</span></span>`,
+    );
+    expect(html).toContain('class="odate time_1217018961 format_**%5D%5D"');
+    expect(html).not.toMatch(MARKERS);
+  });
+
+  it("applies an explicit format where a value cannot hold an element", async () => {
+    const html = await render(
+      listPages(
+        '[https://example.com/?day=%%created_at|%Y-%m-%d%% go] [[span title="%%created_at|%Y|agohover%%"]]X[[/span]]',
+      ),
+      pageData({ createdAt: new Date(2008, 6, 25, 12) }),
+    );
+    expect(html).toContain('href="https://example.com/?day=2008-07-25"');
+    expect(html).toContain('<span title="2008">X</span>');
     expect(html).not.toMatch(MARKERS);
   });
 

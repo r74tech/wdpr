@@ -16,11 +16,13 @@ import { mapElementChildren } from "../../walk";
 import {
   ODATE_PLACEHOLDER_OPEN,
   ODATE_PLACEHOLDER_PATTERN,
+  decodeOdateFormat,
   stripOdateMarkers,
 } from "../template/odate";
+import { formatDate } from "../template/format";
 
-/** Format Wikidot attaches to an unformatted date variable. */
-const ODATE_FORMAT = "%e %b %Y, %H:%M|agohover";
+/** Format Wikidot attaches when the variable has no `|format`. */
+const DEFAULT_ODATE_FORMAT = "%e %b %Y, %H:%M|agohover";
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
@@ -111,7 +113,7 @@ function splitPlaceholders(value: string, kind: "text" | "raw"): Element[] {
   let lastIndex = 0;
   for (const match of value.matchAll(ODATE_PLACEHOLDER_PATTERN)) {
     pushLiteral(value.slice(lastIndex, match.index));
-    const date = createDateElement(Number(match[1]));
+    const date = createDateElement(Number(match[1]), match[2]);
     // Wikidot keeps the odate span inside the raw text's pre-wrap span.
     elements.push(kind === "raw" ? wrapPreWrap(date) : date);
     lastIndex = match.index + match[0].length;
@@ -127,10 +129,21 @@ function wrapPreWrap(element: Element): Element {
   };
 }
 
-function createDateElement(timestamp: number): Element {
+/**
+ * Build the element `[[date <timestamp> format="..."]]` would parse to. An
+ * explicit format is kept verbatim (Wikidot adds no `|agohover`), and an empty
+ * one drops the format class.
+ */
+function createDateElement(timestamp: number, encodedFormat: string | undefined): Element {
+  const format =
+    encodedFormat === undefined ? DEFAULT_ODATE_FORMAT : decodeOdateFormat(encodedFormat);
   return {
     element: "date",
-    data: { value: { timestamp, timezone: "UTC" }, format: ODATE_FORMAT, hover: true },
+    data: {
+      value: { timestamp, timezone: "UTC" },
+      format: format === "" ? null : format,
+      hover: format.split("|").slice(1).includes("agohover"),
+    },
   };
 }
 
@@ -139,8 +152,10 @@ function replaceStrings(value: unknown): unknown {
   if (typeof value === "string") {
     if (!value.includes(ODATE_PLACEHOLDER_OPEN)) return value;
     return stripOdateMarkers(
-      value.replace(ODATE_PLACEHOLDER_PATTERN, (_, timestamp: string) =>
-        formatOdateLabel(Number(timestamp)),
+      value.replace(
+        ODATE_PLACEHOLDER_PATTERN,
+        (_, timestamp: string, encodedFormat: string | undefined) =>
+          formatOdateText(Number(timestamp), encodedFormat),
       ),
     );
   }
@@ -151,6 +166,19 @@ function replaceStrings(value: unknown): unknown {
     );
   }
   return value;
+}
+
+/**
+ * Text for a placeholder that cannot become an element. An explicit format is
+ * applied server-side so values such as `?day=%%created_at|%Y-%m-%d%%` stay
+ * usable; otherwise the span's label is used.
+ */
+function formatOdateText(timestamp: number, encodedFormat: string | undefined): string {
+  const pattern =
+    encodedFormat === undefined ? "" : (decodeOdateFormat(encodedFormat).split("|")[0] ?? "");
+  return pattern === ""
+    ? formatOdateLabel(timestamp)
+    : formatDate(new Date(timestamp * 1000), pattern);
 }
 
 /** The UTC label render puts inside the odate span, e.g. `25 Jul 2008 20:49`. */

@@ -398,6 +398,10 @@ describe("compileTemplate", () => {
       const ctx = createContext();
       expect(fn(ctx)).toBe("");
     });
+
+    it("ignores inherited object properties", () => {
+      expect(compileTemplate("%%__proto__%%%%constructor%%")(createContext())).toBe("");
+    });
   });
 
   describe("ReDoS resistance", () => {

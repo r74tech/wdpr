@@ -38,3 +38,9 @@ export interface ParserOptions {
    */
   appendImplicitFootnoteBlock?: boolean;
 }
+
+/** Options used by the processWikitext pipeline; not part of the public parser API. */
+export interface PipelineParserOptions extends ParserOptions {
+  /** Parse `====` lines as text, as Wikidot does when rendering a `_template` page. */
+  disableContentSeparator?: boolean;
+}

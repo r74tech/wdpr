@@ -154,7 +154,7 @@ export async function resolveIncludesAsyncWithTraceSelective(
   );
 }
 
-const DEFAULT_INCLUDE_MAX_LENGTH = 1_000_000;
+export const DEFAULT_INCLUDE_MAX_LENGTH = 1_000_000;
 
 // NaN or Infinity would make every length comparison pass, silently disabling the limit.
 function resolveMaxLength(options: ResolveIncludesOptions | undefined): number {

@@ -102,8 +102,20 @@ export type { ParserOptions } from "./parser";
 export { Parser, parse } from "./parser";
 
 // High-level parser pipeline
-export { processWikitext } from "./pipeline";
+export {
+  processWikitext,
+  assembleCategoryTemplate,
+  getCategoryTemplateRef,
+  isCategoryTemplatePage,
+  splitCategoryTemplate,
+} from "./pipeline";
 export type {
+  CategoryTemplateAssembleOptions,
+  CategoryTemplateAssembly,
+  CategoryTemplateData,
+  CategoryTemplateParts,
+  CategoryTemplateVariables,
+  ProcessedCategoryTemplate,
   ProcessedWikitextDocument,
   ProcessWikitextCallbackContext,
   ProcessWikitextDataProvider,

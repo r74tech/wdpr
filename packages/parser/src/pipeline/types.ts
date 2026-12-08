@@ -9,6 +9,7 @@ import type {
   ReadableTextOptions,
 } from "@wdprlib/ast";
 import type { IncludeDependency } from "../parser/rules/block/module/include";
+import type { CategoryTemplateData } from "./category-template";
 import type {
   ListPagesDataRequirement,
   ListPagesExternalData,
@@ -44,6 +45,18 @@ export interface ProcessWikitextDataProvider<TPage extends WikitextPageContext> 
     pageRef: PageRef,
     context: ProcessWikitextCallbackContext<TPage>,
   ) => Promise<string | null>;
+  /**
+   * Return the category template `templateRef` (`<category>:_template`, or
+   * `_template` for the `_default` category) with the current page's variable
+   * values, or null when the template page does not exist. Not called for
+   * hidden pages (a name or category starting with `_`). The template is
+   * assembled before include expansion; the host owns invalidating pages
+   * when their template changes.
+   */
+  fetchCategoryTemplate?: (
+    templateRef: PageRef,
+    context: ProcessWikitextCallbackContext<TPage>,
+  ) => Promise<CategoryTemplateData | null | undefined>;
   fetchListPages?: (
     query: NormalizedListPagesQuery,
     requirement: ListPagesDataRequirement,
@@ -81,4 +94,14 @@ export interface ProcessedWikitextDocument<
   settings: WikitextSettings;
   diagnostics: Diagnostic[];
   dependencies: IncludeDependency[];
+  /** Category template lookup for this page; absent when none was requested. */
+  categoryTemplate?: ProcessedCategoryTemplate;
+}
+
+export interface ProcessedCategoryTemplate {
+  ref: PageRef;
+  /** False when the template page is missing or is not a live template. */
+  applied: boolean;
+  /** Text below the template's first `====` line, or null (see splitCategoryTemplate). */
+  defaultContent: string | null;
 }

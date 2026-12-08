@@ -1,11 +1,18 @@
 import { describe, expect, it } from "bun:test";
 import {
   processWikitext,
+  type CategoryTemplateData,
   type PageData,
   type ProcessWikitextDataProvider,
   type SiteContext,
 } from "@wdprlib/parser";
-import { DEFAULT_SETTINGS, type Element, type WikitextPageContext } from "@wdprlib/ast";
+import {
+  DEFAULT_SETTINGS,
+  createSettings,
+  type Element,
+  type PageRef,
+  type WikitextPageContext,
+} from "@wdprlib/ast";
 import { renderWikitext } from "@wdprlib/render";
 import { getAllText } from "../../helpers";
 import { createFixturePageFetcher } from "../module/include/fixture-pages";
@@ -726,3 +733,129 @@ function collectElements(elements: Element[], name: Element["element"]): Element
   }
   return found;
 }
+
+describe("processWikitext category templates", () => {
+  const templateData = (source: string): CategoryTemplateData => ({
+    source,
+    page: {
+      ...pageData("Pipeline"),
+      name: "pipeline",
+      category: "docs",
+      fullname: "docs:pipeline",
+    },
+    site: siteContext(),
+  });
+
+  it("assembles the category template before include expansion", async () => {
+    const refs: PageRef[] = [];
+    const document = await processWikitext("Page body", {
+      page: pageContext,
+      dataProvider: {
+        fetchCategoryTemplate: async (ref) => {
+          refs.push(ref);
+          return templateData(
+            "+ %%title%%\n%%content%%\n[[include footer]]\n=====\n[[form]]\n[[/form]]",
+          );
+        },
+        fetchInclude: async (ref) => (ref.page === "footer" ? "Footer of %%fullname%%" : null),
+      },
+    });
+
+    expect(refs).toEqual([{ site: null, page: "docs:_template" }]);
+    expect(document.categoryTemplate).toEqual({
+      ref: { site: null, page: "docs:_template" },
+      applied: true,
+      defaultContent: "[[form]]\n[[/form]]",
+    });
+    const { html } = await renderWikitext(document);
+    // The include runs after assembly, so its %%fullname%% is not a template variable.
+    expect(html).toBe(
+      '<h1 id="toc0"><span>Pipeline</span></h1><p>Page body<br />Footer of %%fullname%%</p>',
+    );
+  });
+
+  it("calls a provider method with its receiver", async () => {
+    class Provider {
+      template = "Wrapped %%content%%";
+      async fetchCategoryTemplate() {
+        return templateData(this.template);
+      }
+    }
+    const document = await processWikitext("Body", {
+      page: pageContext,
+      dataProvider: new Provider(),
+    });
+    expect(document.categoryTemplate?.applied).toBe(true);
+    expect(getAllText(document.ast.elements)).toBe("Wrapped Body");
+  });
+
+  it("reports a missing or failing template without changing the page", async () => {
+    for (const fetchCategoryTemplate of [
+      async () => null,
+      async () => Promise.reject(new Error("down")),
+    ]) {
+      const document = await processWikitext("Page body", {
+        page: pageContext,
+        dataProvider: { fetchCategoryTemplate },
+      });
+      expect(document.categoryTemplate).toEqual({
+        ref: { site: null, page: "docs:_template" },
+        applied: false,
+        defaultContent: null,
+      });
+      expect(getAllText(document.ast.elements)).toBe("Page body");
+    }
+  });
+
+  it("skips hidden pages and non-page contexts", async () => {
+    let calls = 0;
+    const dataProvider = {
+      fetchCategoryTemplate: async () => {
+        calls++;
+        return templateData("Wrapped %%content%%");
+      },
+    };
+    const hidden = await processWikitext("Body", {
+      page: { fullName: "docs:_draft", tags: [] },
+      dataProvider,
+    });
+    const post = await processWikitext("Body", {
+      page: pageContext,
+      settings: createSettings("forum-post"),
+      dataProvider,
+    });
+
+    expect(calls).toBe(0);
+    expect(hidden.categoryTemplate).toBeUndefined();
+    expect(post.categoryTemplate).toBeUndefined();
+    expect(getAllText(post.ast.elements)).toBe("Body");
+  });
+
+  it("renders ==== as text on a template page", async () => {
+    const source = "%%content%%\n====\n[[form]]";
+    const template = await processWikitext(source, {
+      page: { fullName: "docs:_template", tags: [] },
+    });
+    const page = await processWikitext(source, { page: pageContext });
+
+    expect(collectElements(template.ast.elements, "content-separator")).toHaveLength(0);
+    expect(getAllText(template.ast.elements)).toContain("====");
+    expect(collectElements(page.ast.elements, "content-separator")).toHaveLength(1);
+  });
+
+  it("keeps the page source when the assembled source is too long", async () => {
+    const document = await processWikitext("x".repeat(30), {
+      page: pageContext,
+      includeMaxLength: 50,
+      dataProvider: {
+        fetchCategoryTemplate: async () => templateData("%%content%%\n%%content%%"),
+      },
+    });
+
+    expect(document.categoryTemplate?.applied).toBe(false);
+    expect(document.diagnostics.map((diagnostic) => diagnostic.code)).toContain(
+      "category-template-length-limit",
+    );
+    expect(getAllText(document.ast.elements)).toBe("x".repeat(30));
+  });
+});

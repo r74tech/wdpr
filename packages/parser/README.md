@@ -27,6 +27,9 @@ const document = await processWikitext(source, {
   },
   dataProvider: {
     fetchInclude: async (pageRef, { page }) => getPageSource(pageRef, page),
+    // `<category>:_template` (or `_template`) plus the current page's values
+    // for template variables such as %%title%%; return null when it is missing.
+    fetchCategoryTemplate: async (templateRef, { page }) => getCategoryTemplate(templateRef, page),
     fetchListPages: async (query, requirement, { page }) => queryPages(query, requirement, page),
     fetchListUsers: async (requirement, { page }) => queryUsers(requirement, page),
     fetchTagCloud: async (requirement, { page }) => queryTags(requirement, page),
@@ -36,7 +39,13 @@ const document = await processWikitext(source, {
 document.ast;
 document.diagnostics;
 document.dependencies; // direct and transitive includes, including module output
+document.categoryTemplate; // template page name (e.g. docs:_template), whether it applied, text below its first ====
 ```
+
+Category templates are assembled before include expansion, following Wikidot:
+the template applies only when it contains `%%content%%` or `%%content{n}%%`,
+only its part above the first `====` line is used, and hidden pages
+(names or categories starting with `_`) are never templated.
 
 Pass `document` to `renderWikitext()` from `@wdprlib/render` for HTML generation.
 The parser and renderer remain separate packages and both depend only on the shared AST contract.
@@ -45,6 +54,7 @@ The parser and renderer remain separate packages and both depend only on the sha
 
 - Wikidot markup parsing (bold, italic, links, images, tables, etc.)
 - Include resolution (`[[include page]]`)
+- Category templates (`_template` live templates)
 - Module support (ListPages, ListUsers, TagCloud, IfTags, etc.)
 - `[[gallery]]` (auto-collection uses `page.files`; responsive layout and lightbox via `@wdprlib/runtime`)
 

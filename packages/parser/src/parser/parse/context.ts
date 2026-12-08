@@ -2,11 +2,15 @@ import { DEFAULT_SETTINGS, type PageRef } from "@wdprlib/ast";
 import type { Token } from "../../lexer";
 import { blockFallbackRule, blockRules, inlineRules, type ParseContext } from "../rules";
 import { splitSpansAtDivBoundaries } from "../rules/inline/span/block-split";
-import type { ParserOptions } from "./options";
+import type { PipelineParserOptions } from "./options";
+
+const blockRulesWithoutContentSeparator = blockRules.filter(
+  (rule) => rule.name !== "content-separator",
+);
 
 export function createParseContext(
   tokens: Token[],
-  options: ParserOptions = {},
+  options: PipelineParserOptions = {},
   deferInclude?: (location: PageRef) => boolean,
 ): ParseContext {
   const ctx: ParseContext = {
@@ -23,7 +27,7 @@ export function createParseContext(
     htmlBlocks: [],
     bibcites: [],
     diagnostics: [],
-    blockRules,
+    blockRules: options.disableContentSeparator ? blockRulesWithoutContentSeparator : blockRules,
     blockFallbackRule,
     inlineRules,
     scope: {

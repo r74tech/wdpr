@@ -10,11 +10,20 @@ import {
 import { parseWithIncludeDeferral } from "../parser/parse";
 import { extractDataRequirements } from "../parser/rules/block/module/listpages/extract";
 import type { AsyncIncludeFetcher, IncludeDependency } from "../parser/rules/block/module/include";
-import { resolveIncludesAsyncWithTraceSelective } from "../parser/rules/block/module/include/resolve";
+import {
+  DEFAULT_INCLUDE_MAX_LENGTH,
+  resolveIncludesAsyncWithTraceSelective,
+} from "../parser/rules/block/module/include/resolve";
 import type { DataProvider } from "../parser/rules/block/module/types-common";
 import { resolveModulesWithAsyncParse } from "../parser/rules/block/module/resolution/resolve-async";
 import { resolveRatings } from "../parser/rules/block/module/rate/resolve";
+import {
+  assembleCategoryTemplate,
+  getCategoryTemplateRef,
+  isCategoryTemplatePage,
+} from "./category-template";
 import type {
+  ProcessedCategoryTemplate,
   ProcessedWikitextDocument,
   ProcessWikitextCallbackContext,
   ProcessWikitextOptions,
@@ -68,7 +77,7 @@ export async function processWikitext<TPage extends WikitextPageContext>(
         diagnostics.push(
           createLimitDiagnostic(
             "include-expansion-limit",
-            `Include expansion stopped because the expanded source would exceed ${options.includeMaxLength ?? 1_000_000} characters.`,
+            `Include expansion stopped because the expanded source would exceed ${options.includeMaxLength ?? DEFAULT_INCLUDE_MAX_LENGTH} characters.`,
           ),
         );
       }
@@ -77,6 +86,7 @@ export async function processWikitext<TPage extends WikitextPageContext>(
     return expanded;
   };
 
+  const disableContentSeparator = isCategoryTemplatePage(options.page);
   const parseSource = async (input: string) => {
     const expanded = await resolveSource(input);
     return parseWithIncludeDeferral(
@@ -85,12 +95,24 @@ export async function processWikitext<TPage extends WikitextPageContext>(
         settings,
         pageTags: options.page.tags,
         appendImplicitFootnoteBlock: false,
+        disableContentSeparator,
       },
       (location) => isCurrentPageInclude(location, options.page),
     );
   };
 
-  const initial = await parseSource(source);
+  // Wikidot assembles the category template before compiling, so the
+  // template's own includes expand together with the page's.
+  const categoryTemplate = await applyCategoryTemplate(source, options, callbackContext);
+  if (categoryTemplate?.reachedMaxLength) {
+    diagnostics.push(
+      createLimitDiagnostic(
+        "category-template-length-limit",
+        `Category template was not applied because the assembled source would exceed ${options.includeMaxLength ?? DEFAULT_INCLUDE_MAX_LENGTH} characters.`,
+      ),
+    );
+  }
+  const initial = await parseSource(categoryTemplate?.source ?? source);
   diagnostics.push(...initial.diagnostics);
   const dataProvider = createModuleDataProvider(options, callbackContext);
   const parseFragment = parseSource;
@@ -142,6 +164,40 @@ export async function processWikitext<TPage extends WikitextPageContext>(
     settings,
     diagnostics,
     dependencies,
+    ...(categoryTemplate && { categoryTemplate: categoryTemplate.document }),
+  };
+}
+
+async function applyCategoryTemplate<TPage extends WikitextPageContext>(
+  source: string,
+  options: ProcessWikitextOptions<TPage>,
+  context: ProcessWikitextCallbackContext<TPage>,
+): Promise<
+  { source: string; document: ProcessedCategoryTemplate; reachedMaxLength: boolean } | undefined
+> {
+  const provider = options.dataProvider;
+  // Templates belong to wiki pages; forum posts and messages never use them.
+  if (!provider?.fetchCategoryTemplate || !context.settings.enablePageSyntax) return undefined;
+  const ref = getCategoryTemplateRef(options.page);
+  if (!ref) return undefined;
+
+  const template = await Promise.resolve()
+    .then(() => provider.fetchCategoryTemplate!(ref, context))
+    .catch(() => null);
+  if (!template) {
+    return {
+      source,
+      document: { ref, applied: false, defaultContent: null },
+      reachedMaxLength: false,
+    };
+  }
+  const assembly = assembleCategoryTemplate(source, template.source, template, {
+    maxLength: options.includeMaxLength,
+  });
+  return {
+    source: assembly.source,
+    document: { ref, applied: assembly.applied, defaultContent: assembly.defaultContent },
+    reachedMaxLength: assembly.reachedMaxLength,
   };
 }
 

@@ -3,7 +3,7 @@ import { tokenize } from "../../lexer";
 import { Parser, parseTokensWithIncludeDeferral } from "./parser";
 import { parseLargePlainTextDocument, parsePlainNonAsciiDocument } from "./plain-non-ascii";
 import { prepareSourceForParse } from "./source";
-import type { ParserOptions } from "./options";
+import type { ParserOptions, PipelineParserOptions } from "./options";
 
 const COMPACT_TEXT_RUN_SOURCE_LENGTH = 100_000;
 
@@ -28,7 +28,7 @@ export function parse(source: string, options?: ParserOptions): ParseResult {
 
 export function parseWithIncludeDeferral(
   source: string,
-  options: ParserOptions,
+  options: PipelineParserOptions,
   deferInclude: (location: PageRef) => boolean,
 ): ParseResult {
   return parseSource(source, options, deferInclude);
@@ -36,7 +36,7 @@ export function parseWithIncludeDeferral(
 
 function parseSource(
   source: string,
-  options?: ParserOptions,
+  options?: PipelineParserOptions,
   deferInclude?: (location: PageRef) => boolean,
 ): ParseResult {
   const plainResult = parsePlainNonAsciiDocument(source);

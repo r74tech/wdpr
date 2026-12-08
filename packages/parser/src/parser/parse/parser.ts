@@ -1,7 +1,7 @@
 import type { Element, PageRef, ParseResult } from "@wdprlib/ast";
 import type { Token } from "../../lexer";
 import type { ParseContext } from "../rules";
-import type { ParserOptions } from "./options";
+import type { ParserOptions, PipelineParserOptions } from "./options";
 import { parseNextBlock } from "./block";
 import { createParseContext } from "./context";
 import { finalizeParseResult } from "./result";
@@ -39,7 +39,7 @@ export class Parser {
 
 export function parseTokensWithIncludeDeferral(
   tokens: Token[],
-  options: ParserOptions,
+  options: PipelineParserOptions,
   deferInclude: (location: PageRef) => boolean,
 ): ParseResult {
   return parseContext(createParseContext(tokens, options, deferInclude));

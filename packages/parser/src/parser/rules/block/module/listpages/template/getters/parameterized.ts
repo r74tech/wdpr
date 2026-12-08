@@ -1,4 +1,5 @@
-import { formatDate, formatTagsLinked, splitContentSections } from "../format";
+import { formatTagsLinked, splitContentSections } from "../format";
+import { createOdatePlaceholder, odateGetter } from "../odate";
 import type { VariableGetter } from "./types";
 import { excerptText } from "@wdprlib/ast";
 import { literalWikitext } from "../literal";
@@ -36,11 +37,13 @@ export function createParenParamGetter(name: string, param: string): VariableGet
 export function createFormattedGetter(name: string, format: string): VariableGetter | null {
   switch (name) {
     case "created_at":
-      return (ctx) => formatDate(ctx.page.createdAt, format);
+      return odateGetter((ctx) => createOdatePlaceholder(ctx.page.createdAt, format));
     case "updated_at":
-      return (ctx) => formatDate(ctx.page.updatedAt, format);
+      return odateGetter((ctx) => createOdatePlaceholder(ctx.page.updatedAt, format));
     case "commented_at":
-      return (ctx) => (ctx.page.commentedAt ? formatDate(ctx.page.commentedAt, format) : "");
+      return odateGetter((ctx) =>
+        ctx.page.commentedAt ? createOdatePlaceholder(ctx.page.commentedAt, format) : "",
+      );
     default:
       return null;
   }

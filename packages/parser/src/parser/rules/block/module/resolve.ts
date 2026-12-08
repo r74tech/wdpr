@@ -32,6 +32,7 @@ import { walkAndResolve } from "./resolution/walk-resolve";
 import { collectStyles, mergeCollectedStyles } from "./resolution/styles";
 import { containsSyntaxFootnoteBlock, ModuleDocumentRegistry } from "./resolution/document";
 import { resolveRatings, suppressModuleRatings } from "./rate/resolve";
+import { resolveOdatePlaceholders } from "./listpages/resolution/odate";
 
 const MODULE_SECONDARY_INCLUDE_MAX_ITERATIONS = 5;
 
@@ -206,7 +207,10 @@ function createModuleParseFunction(
   const transform = createModuleSourceTransform(options, dataProvider);
   return (source: string) =>
     registry.register(
-      suppressModuleRatings(options.parse(transform ? transform(source) : source)),
+      resolveOdatePlaceholders(
+        suppressModuleRatings(options.parse(transform ? transform(source) : source)),
+        source,
+      ),
       {
         stripLegacyImplicitFootnoteBlock: true,
       },

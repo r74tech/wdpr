@@ -1,4 +1,5 @@
-import { formatDate, formatUserLinked } from "../format";
+import { formatUserLinked } from "../format";
+import { createOdatePlaceholder, odateGetter } from "../odate";
 import { countCharacters, excerptText } from "@wdprlib/ast";
 import { literalWikitext } from "../literal";
 import type { VariableGetter } from "./types";
@@ -7,19 +8,21 @@ import type { VariableGetter } from "./types";
 const DEFAULT_PREVIEW_LENGTH = 200;
 
 export const SIMPLE_GETTERS: Record<string, VariableGetter> = {
-  created_at: (ctx) => formatDate(ctx.page.createdAt),
+  created_at: odateGetter((ctx) => createOdatePlaceholder(ctx.page.createdAt)),
   created_by: (ctx) => ctx.page.createdBy?.name ?? "Anonymous",
   created_by_unix: (ctx) => ctx.page.createdBy?.unixName ?? "",
   created_by_id: (ctx) => String(ctx.page.createdBy?.id ?? 0),
   created_by_linked: (ctx) => formatUserLinked(ctx.page.createdBy),
 
-  updated_at: (ctx) => formatDate(ctx.page.updatedAt),
+  updated_at: odateGetter((ctx) => createOdatePlaceholder(ctx.page.updatedAt)),
   updated_by: (ctx) => ctx.page.updatedBy?.name ?? "Anonymous",
   updated_by_unix: (ctx) => ctx.page.updatedBy?.unixName ?? "",
   updated_by_id: (ctx) => String(ctx.page.updatedBy?.id ?? 0),
   updated_by_linked: (ctx) => formatUserLinked(ctx.page.updatedBy),
 
-  commented_at: (ctx) => (ctx.page.commentedAt ? formatDate(ctx.page.commentedAt) : ""),
+  commented_at: odateGetter((ctx) =>
+    ctx.page.commentedAt ? createOdatePlaceholder(ctx.page.commentedAt) : "",
+  ),
   commented_by: (ctx) => ctx.page.commentedBy?.name ?? "",
   commented_by_unix: (ctx) => ctx.page.commentedBy?.unixName ?? "",
   commented_by_id: (ctx) => String(ctx.page.commentedBy?.id ?? 0),

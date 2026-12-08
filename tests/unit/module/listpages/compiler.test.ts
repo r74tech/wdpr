@@ -126,28 +126,38 @@ describe("compileTemplate", () => {
   });
 
   describe("date variables with format", () => {
-    it("should format %%created_at%% with default ISO", () => {
-      const fn = compileTemplate("%%created_at%%");
+    it("should emit placeholders for unformatted date variables", () => {
+      const fn = compileTemplate("%%created_at%%|%%updated_at%%|%%commented_at%%");
       const ctx = createContext({
-        createdAt: new Date("2024-06-15T10:30:00Z"),
+        createdAt: new Date("2024-06-15T10:30:00.999Z"),
+        updatedAt: new Date("2024-06-16T00:00:00Z"),
+        commentedAt: new Date("2024-06-17T00:00:00Z"),
       });
-      expect(fn(ctx)).toBe("2024-06-15T10:30:00.000Z");
+      expect(fn(ctx)).toBe("\uE0D01718447400\uE0D1|\uE0D01718496000\uE0D1|\uE0D01718582400\uE0D1");
     });
 
-    it("should format %%created_at|%Y-%m-%d%%", () => {
-      const fn = compileTemplate("%%created_at|%Y-%m-%d%%");
-      const ctx = createContext({
-        createdAt: new Date("2024-06-15T10:30:00Z"),
-      });
-      expect(fn(ctx)).toBe("2024-06-15");
+    it("should strip placeholder markers from the template and page values", () => {
+      const fn = compileTemplate("\uE0D0%%title%%\uE0D1");
+      const ctx = createContext({ title: "\uE0D0123\uE0D1" });
+      expect(fn(ctx)).toBe("123");
     });
 
-    it("should format %%updated_at|%B %d, %Y%%", () => {
-      const fn = compileTemplate("%%updated_at|%B %d, %Y%%");
+    it("should leave unformatted dates empty when the Date is invalid or absent", () => {
+      const fn = compileTemplate("[%%created_at%%][%%commented_at%%]");
+      const ctx = createContext({ createdAt: new Date(Number.NaN), commentedAt: undefined });
+      expect(fn(ctx)).toBe("[][]");
+    });
+
+    it("should carry an explicit format in the placeholder as UTF-8 hex", () => {
+      const fn = compileTemplate("%%created_at|%Y-%m-%d%%|%%updated_at|%%");
       const ctx = createContext({
+        createdAt: new Date("2024-06-15T10:30:00Z"),
         updatedAt: new Date("2024-06-15T10:30:00Z"),
       });
-      expect(fn(ctx)).toBe("June 15, 2024");
+      // "%Y-%m-%d" is 25 59 2d 25 6d 2d 25 64; an empty format keeps the separator.
+      expect(fn(ctx)).toBe(
+        "\uE0D01718447400\uE0D225592d256d2d2564\uE0D1|\uE0D01718447400\uE0D2\uE0D1",
+      );
     });
   });
 

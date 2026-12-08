@@ -215,6 +215,13 @@ describe("parseOrder", () => {
     expect(result.field).toBe("created_at");
     expect(result.direction).toBe("desc");
   });
+
+  test.each(["__proto__", "constructor", "constructor desc", "__proto__ asc", "hasOwnProperty"])(
+    "treats the inherited object property name %p as an unknown field",
+    (order) => {
+      expect(parseOrder(order)).toEqual({ field: "created_at", direction: "desc" });
+    },
+  );
 });
 
 describe("parseParent", () => {

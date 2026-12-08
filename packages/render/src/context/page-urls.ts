@@ -40,7 +40,7 @@ export function resolvePageLink(
 function resolveSiteDomain(site: string, pageContext: PageContext | undefined): string | null {
   const configuredDomain =
     pageContext?.resolveSiteDomain?.(site) ??
-    pageContext?.siteDomains?.[site] ??
+    ownDomain(pageContext?.siteDomains, site) ??
     (pageContext?.site === site ? pageContext.domain : undefined);
 
   if (configuredDomain) return normalizeDomain(configuredDomain);
@@ -64,4 +64,9 @@ function normalizeDomain(domain: string): string {
     end--;
   }
   return end === normalized.length ? normalized : normalized.slice(0, end);
+}
+
+/** Host domain maps are plain objects; inherited names like `constructor` are not sites. */
+function ownDomain(domains: Record<string, string> | undefined, site: string): string | undefined {
+  return domains && Object.hasOwn(domains, site) ? domains[site] : undefined;
 }

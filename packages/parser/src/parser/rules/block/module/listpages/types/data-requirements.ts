@@ -46,6 +46,7 @@ export interface ListPagesDataRequirement {
   /**
    * Raw attribute values before URL resolution.
    * Contains original string values that may include "@URL" or "@URL|default".
+   * Has a null prototype; use `Object.hasOwn` to test for a key.
    */
   rawAttributes: Record<string, string>;
 }

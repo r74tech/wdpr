@@ -24,7 +24,9 @@ export const joinModuleRule: ModuleRule = {
   hasBody: false,
 
   parse(_ctx, _pos, args): JoinModuleData {
-    const { button, ...rest } = args;
+    const button = args.button;
+    const rest: Record<string, string> = Object.assign(Object.create(null), args);
+    delete rest.button;
     return {
       module: "join",
       "button-text": button ?? null,

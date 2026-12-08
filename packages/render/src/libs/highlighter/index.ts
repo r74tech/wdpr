@@ -36,22 +36,24 @@ import { xmlLang } from "./languages/xml";
  *
  * `xhtml` is aliased to `html` (they share the same definition).
  */
-const LANGUAGES: Record<string, LanguageDefinition> = {
-  css: cssLang,
-  cpp: cppLang,
-  diff: diffLang,
-  dtd: dtdLang,
-  html: htmlLang,
-  java: javaLang,
-  javascript: javascriptLang,
-  // perl: excluded (PCRE-only features)
-  php: phpLang,
-  python: pythonLang,
-  ruby: rubyLang,
-  sql: sqlLang,
-  xml: xmlLang,
-  xhtml: htmlLang,
-};
+const LANGUAGES = new Map<string, LanguageDefinition>(
+  Object.entries({
+    css: cssLang,
+    cpp: cppLang,
+    diff: diffLang,
+    dtd: dtdLang,
+    html: htmlLang,
+    java: javaLang,
+    javascript: javascriptLang,
+    // perl: excluded (PCRE-only features)
+    php: phpLang,
+    python: pythonLang,
+    ruby: rubyLang,
+    sql: sqlLang,
+    xml: xmlLang,
+    xhtml: htmlLang,
+  }),
+);
 
 /**
  * Highlight source code using the Text_Highlighter-compatible engine.
@@ -63,7 +65,7 @@ const LANGUAGES: Record<string, LanguageDefinition> = {
  *   language is not supported.
  */
 export function highlight(code: string, language: string): string | null {
-  const def = LANGUAGES[language.toLowerCase()];
+  const def = LANGUAGES.get(language.toLowerCase());
   if (!def) return null;
   const tokens = tokenize(def, code);
   return renderTokens(tokens);

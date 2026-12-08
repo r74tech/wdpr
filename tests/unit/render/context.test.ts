@@ -343,6 +343,16 @@ describe("RenderContext", () => {
 
       expect(ctx.resolvePageLink(link)).toBe("https://other-site.example.com/test-page");
     });
+
+    it.each(["constructor", "__proto__", "toString"])(
+      "should not read the inherited property %p as a configured site domain",
+      (site) => {
+        const ctx = new RenderContext(createEmptyTree(), {
+          page: { pageName: "test-page", siteDomains: {} },
+        });
+        expect(ctx.resolvePageLink({ page: "test-page", site })).not.toStartWith("https://");
+      },
+    );
   });
 
   describe("renderAttributes", () => {

@@ -9,7 +9,8 @@ export interface AnchorAttributes {
 
 export function buildAnchorAttributes(attrs: Record<string, string>): AnchorAttributes {
   const target = parseAnchorTarget(attrs.target);
-  const { target: _target, ...cleanAttrs } = attrs;
+  const cleanAttrs: Record<string, string> = Object.assign(Object.create(null), attrs);
+  delete cleanAttrs.target;
 
   if (cleanAttrs.href) {
     cleanAttrs.href = sanitizeUrl(cleanAttrs.href);

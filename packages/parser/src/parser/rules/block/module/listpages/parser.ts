@@ -66,7 +66,7 @@ export const listPagesModuleRule: ModuleRule = {
     const urlAttrPrefix = args["url-attr-prefix"] ?? args.urlattrprefix ?? args.url_attr_prefix;
 
     // Store all raw arguments for @URL resolution by external apps
-    const rawArgs: Record<string, string> = { ...args };
+    const rawArgs: Record<string, string> = Object.assign(Object.create(null), args);
 
     return {
       module: "list-pages",

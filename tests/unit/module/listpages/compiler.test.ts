@@ -390,6 +390,19 @@ describe("compileTemplate", () => {
       const ctx = createContext({ formRaw: { content: "**raw** text" } });
       expect(fn(ctx)).toBe("**raw** text");
     });
+
+    it("does not read inherited object properties as form fields", () => {
+      const fn = compileTemplate(
+        "%%form_data{constructor}%%%%form_raw{__proto__}%%%%form_label{toString}%%%%form_hint{valueOf}%%",
+      );
+      const ctx = createContext({
+        formData: { author: "a" },
+        formRaw: { author: "a" },
+        formLabel: { author: "a" },
+        formHint: { author: "a" },
+      });
+      expect(fn(ctx)).toBe("");
+    });
   });
 
   describe("unknown variables", () => {

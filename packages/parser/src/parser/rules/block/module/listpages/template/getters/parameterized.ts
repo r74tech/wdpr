@@ -14,13 +14,13 @@ export function createBraceParamGetter(name: string, param: string): VariableGet
       };
     }
     case "form_data":
-      return (ctx) => ctx.page.formData?.[param] ?? "";
+      return (ctx) => ownValue(ctx.page.formData, param);
     case "form_raw":
-      return (ctx) => ctx.page.formRaw?.[param] ?? "";
+      return (ctx) => ownValue(ctx.page.formRaw, param);
     case "form_label":
-      return (ctx) => ctx.page.formLabel?.[param] ?? "";
+      return (ctx) => ownValue(ctx.page.formLabel, param);
     case "form_hint":
-      return (ctx) => ctx.page.formHint?.[param] ?? "";
+      return (ctx) => ownValue(ctx.page.formHint, param);
     default:
       return null;
   }
@@ -59,4 +59,9 @@ export function createTagsLinkedGetter(
     return (ctx) => formatTagsLinked(ctx.page.hiddenTags, prefix);
   }
   return null;
+}
+
+/** Host form records are plain objects; inherited names like `constructor` are not fields. */
+function ownValue(record: Record<string, string> | undefined, key: string): string {
+  return record && Object.hasOwn(record, key) ? (record[key] ?? "") : "";
 }

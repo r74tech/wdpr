@@ -19,7 +19,7 @@ export function parseIframeAttributes(
   ctx: ParseContext,
   startPos: number,
 ): { attributes: AttributeMap; consumed: number } {
-  const attributes: AttributeMap = {};
+  const attributes: AttributeMap = Object.create(null);
   let pos = startPos;
   let consumed = 0;
 

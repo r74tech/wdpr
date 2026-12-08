@@ -194,7 +194,7 @@ function serializeSpanLike(
   elements: Element[],
   attributes: Record<string, string>,
 ): void {
-  const attrs = { ...attributes };
+  const attrs: Record<string, string> = Object.assign(Object.create(null), attributes);
   if (type !== "span") {
     attrs.class = type;
   }

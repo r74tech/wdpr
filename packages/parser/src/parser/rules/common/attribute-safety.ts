@@ -89,7 +89,7 @@ const SAFE_ATTRIBUTES = new Set([
  * Filter unsafe HTML attributes (blocks event handlers, allows safe attributes + aria-* / data-*).
  */
 export function filterUnsafeAttributes(attrs: Record<string, string>): Record<string, string> {
-  const result: Record<string, string> = {};
+  const result: Record<string, string> = Object.create(null);
   for (const [key, value] of Object.entries(attrs)) {
     const lower = key.toLowerCase();
     if (lower.startsWith("on")) continue;

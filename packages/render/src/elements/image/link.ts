@@ -1,13 +1,18 @@
 import type { LinkLocation } from "@wdprlib/ast";
 import { escapeAttr } from "../../escape";
+import { renderTargetAttributes } from "../link/target";
 import { resolveSafeImageLinkHref } from "./link-href";
 
 export function wrapImageLink(imageTag: string, link: LinkLocation | null): string {
-  if (!link) {
+  const newTab = typeof link === "string" && link.startsWith("*");
+  const destination = newTab ? link.slice(1) : link;
+  if (!destination) {
     return imageTag;
   }
 
-  const href = resolveSafeImageLinkHref(link);
+  const href = resolveSafeImageLinkHref(destination);
+  const attrs = [`href="${escapeAttr(href)}"`];
+  renderTargetAttributes(attrs, newTab ? "new-tab" : null);
 
-  return `<a href="${escapeAttr(href)}">${imageTag}</a>`;
+  return `<a ${attrs.join(" ")}>${imageTag}</a>`;
 }

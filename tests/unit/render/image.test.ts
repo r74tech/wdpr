@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { ImageData, SyntaxTree } from "@wdprlib/ast";
+import { parse } from "@wdprlib/parser";
 import { renderToHtml } from "@wdprlib/render";
 
 function renderImage(attributes: Record<string, string>): string {
@@ -12,6 +13,24 @@ function renderImage(attributes: Record<string, string>): string {
   const tree: SyntaxTree = { elements: [{ element: "image", data }] };
   return renderToHtml(tree);
 }
+
+describe("renderImage: links", () => {
+  it.each([
+    ["*https://example.com", "https://example.com"],
+    ["*some-page", "/some-page"],
+    ["*#section", "#section"],
+  ])("opens %s in a new tab", (link, href) => {
+    const html = renderToHtml(parse(`[[image https://example.com/img link="${link}"]]`).ast);
+    expect(html).toContain(`<a href="${href}" target="_blank" rel="noopener noreferrer"><img `);
+  });
+
+  it("keeps an asterisk inside a URL without changing the target", () => {
+    const html = renderToHtml(
+      parse('[[image https://example.com/img link="https://example.com/a*b"]]').ast,
+    );
+    expect(html).toContain('<a href="https://example.com/a*b"><img ');
+  });
+});
 
 describe("renderImage: size", () => {
   it("converts supported presets to display widths", () => {
